@@ -1,0 +1,122 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPilotProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.callsign is string &&
+             data.callsign.size() >= 1 &&
+             data.callsign.size() <= 32 &&
+             data.personalityMode in ['CLASSIC_80S', 'ARCADE_90S', 'TACTICAL_PURSUIT'] &&
+             data.provider in ['GEMINI_AI_LOGIC', 'POLLINATIONS', 'OFFLINE_DEMO'] &&
+             data.visualizerMode in ['MODULATOR', 'SCANNER', 'DUAL'] &&
+             data.missionCount is int &&
+             data.missionCount >= 0 &&
+             data.missionCount <= 1000000 &&
+             data.pilotRank in ['ROOKIE', 'FIELD_AGENT', 'FOUNDATION_ACE', 'KNIGHT_LEGEND'] &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidTranscriptEntry(data) {
+      return data.role in ['USER', 'KITT', 'SYSTEM'] &&
+             data.text is string &&
+             data.text.size() >= 1 &&
+             data.text.size() <= 4000 &&
+             (!('personaTag' in data) || (data.personaTag is string && data.personaTag.size() <= 40)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId',
+                         'callsign',
+                         'personalityMode',
+                         'provider',
+                         'visualizerMode',
+                         'missionCount',
+                         'pilotRank',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId',
+                         'callsign',
+                         'personalityMode',
+                         'provider',
+                         'visualizerMode',
+                         'missionCount',
+                         'pilotRank',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       isValidPilotProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidPilotProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'callsign',
+                         'personalityMode',
+                         'provider',
+                         'visualizerMode',
+                         'missionCount',
+                         'pilotRank',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll(['role', 'text', 'createdAt']) &&
+                         incoming().keys().hasOnly(['role', 'text', 'personaTag', 'createdAt']) &&
+                         isValidTranscriptEntry(incoming());
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+    }
+  }
+}

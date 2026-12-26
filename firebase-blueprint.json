@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "PilotProfile": {
+      "title": "PilotProfile",
+      "description": "Authenticated user's personal KITT cockpit profile, preferences, and mission telemetry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID matching document path."
+        },
+        "callsign": {
+          "type": "string",
+          "description": "Preferred name KITT uses to address the operator (1 to 32 chars)."
+        },
+        "personalityMode": {
+          "type": "string",
+          "enum": ["CLASSIC_80S", "ARCADE_90S", "TACTICAL_PURSUIT"],
+          "description": "Active KITT persona preset."
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["GEMINI_AI_LOGIC", "POLLINATIONS", "OFFLINE_DEMO"],
+          "description": "Preferred AI backend engine."
+        },
+        "visualizerMode": {
+          "type": "string",
+          "enum": ["MODULATOR", "SCANNER", "DUAL"],
+          "description": "Preferred LED visualizer layout."
+        },
+        "missionCount": {
+          "type": "integer",
+          "description": "Total completed voice or text transmissions."
+        },
+        "pilotRank": {
+          "type": "string",
+          "enum": ["ROOKIE", "FIELD_AGENT", "FOUNDATION_ACE", "KNIGHT_LEGEND"],
+          "description": "Progression rank derived from completed transmissions."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written once via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "callsign",
+        "personalityMode",
+        "provider",
+        "visualizerMode",
+        "missionCount",
+        "pilotRank",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TranscriptEntry": {
+      "title": "TranscriptEntry",
+      "description": "Single conversation turn persisted under the authenticated operator's comms log.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["USER", "KITT", "SYSTEM"],
+          "description": "Sender role for the transmission."
+        },
+        "text": {
+          "type": "string",
+          "description": "Plain-text message content (1 to 4000 chars)."
+        },
+        "personaTag": {
+          "type": "string",
+          "description": "Optional persona preset label active during transmission."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["role", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PilotProfile" },
+      "description": "Per-user KITT pilot profile and telemetry stats."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/TranscriptEntry" },
+      "description": "Per-user cloud-synced KITT conversation transcript."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "KITT Voicebox",
+  "description": "A Knight Rider KITT voice modulator and sweeping scanner AI companion that reacts in real time to your voice and spoken AI replies.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
