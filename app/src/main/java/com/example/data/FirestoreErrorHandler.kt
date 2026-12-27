@@ -45,11 +45,19 @@ fun handleFirestoreError(
     val errorInfoJson = JSONObject().apply {
         put("error", rootError.message ?: rootError.toString())
         put("operationType", operationType.value)
-        put("path", path)
-        put("authInfo", authInfoJson)
+        put("path", if (com.example.BuildConfig.DEBUG) path else "[redacted]")
+        if (com.example.BuildConfig.DEBUG) {
+            put("authInfo", authInfoJson)
+        } else {
+            put("signedIn", currentUser != null)
+        }
     }
 
     val jsonString = errorInfoJson.toString()
-    Log.e("FirestoreError", "Firestore Error: $jsonString")
+    if (com.example.BuildConfig.DEBUG) {
+        Log.e("FirestoreError", "Firestore Error: $jsonString")
+    } else {
+        Log.e("FirestoreError", "Firestore operation failed: ${operationType.value}")
+    }
     return jsonString
 }
